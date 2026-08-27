@@ -1,0 +1,93 @@
+{% extends "consultation/base.html" %}
+{% load static %}
+{% block title %}Consultation — D-Derma{% endblock %}
+{% block body %}
+<div class="consult-shell"
+     id="consult-app"
+     data-consultation-id="{{ consultation.id }}"
+     data-send-url="{% url 'send_message' pk=consultation.id %}"
+     data-status="{{ consultation.status }}">
+
+  <div class="consult-topbar">
+    <a href="{% url 'home' %}" class="back-link">← Exit</a>
+    <div class="wordmark" style="font-size:1.05rem;">D<em>—</em>Derma</div>
+    <span class="status-pill" id="status-pill">
+      {% if consultation.status == 'complete' %}Assessment ready{% else %}In progress{% endif %}
+    </span>
+  </div>
+
+  <div class="safety-strip">
+    <strong>Quick note:</strong> D-Derma offers general guidance, not a diagnosis.
+    If you notice rapid spreading, fever, severe pain, or difficulty breathing,
+    seek in-person medical care right away.
+  </div>
+
+  <div class="chat-thread" id="chat-thread">
+    {% for message in messages %}
+      <div class="bubble-row {{ message.role }}">
+        <div class="bubble">
+          {% if message.is_final_assessment %}
+            <div data-final-raw="{{ message.content|escapejs }}"></div>
+          {% else %}
+            {{ message.content }}
+          {% endif %}
+          {% if message.image %}
+            <img class="attached" src="{{ message.image.url }}" alt="Uploaded skin photo">
+          {% endif %}
+        </div>
+      </div>
+    {% empty %}
+      <div class="bubble-row assistant">
+        <div class="bubble">Hello — I'm D-Derma. Capture or upload a photo of the area you're
+          concerned about, then tell me what's going on, and I'll take it from there.</div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="input-dock" id="input-dock">
+    <div class="capture-zone" id="capture-zone">
+      <div class="viewfinder" id="viewfinder">
+        <video id="camera-video" autoplay playsinline muted></video>
+        <canvas id="camera-canvas" class="hidden"></canvas>
+        <img id="captured-preview" class="hidden" alt="Captured photo preview">
+        <div class="placeholder-eye" id="viewfinder-placeholder">tap to<br>open camera</div>
+      </div>
+      <div class="capture-actions">
+        <button type="button" class="btn btn-ghost" id="camera-toggle-btn">Open camera</button>
+        <button type="button" class="btn btn-ghost hidden" id="capture-btn">Capture photo</button>
+        <button type="button" class="btn btn-ghost hidden" id="retake-btn">Retake</button>
+        <button type="button" class="file-fallback" id="file-fallback-btn">or upload a photo instead</button>
+        <input type="file" id="file-input" accept="image/*" class="hidden">
+        <span class="capture-hint" id="capture-hint">A clear, well-lit photo works best.</span>
+      </div>
+    </div>
+
+    <div class="text-row">
+      <button type="button" class="mic-btn" id="mic-btn" aria-label="Speak your symptoms" title="Speak your symptoms">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <rect x="9" y="2" width="6" height="12" rx="3" stroke="#123B34" stroke-width="1.6"/>
+          <path d="M5 11a7 7 0 0014 0M12 18v3" stroke="#123B34" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <textarea id="text-input" rows="1" placeholder="Describe what you're noticing, or press the mic and speak…"></textarea>
+      <button type="button" class="btn btn-primary send-btn" id="send-btn">Send</button>
+    </div>
+    <div class="field-error hidden" id="form-error"></div>
+  </div>
+
+  <button type="button" class="btn btn-primary hidden" id="restart-btn" style="align-self:center; margin-top:1rem;">
+    Start a new consultation
+  </button>
+</div>
+
+<script>
+  window.__DDERMA__ = {
+    consultationId: "{{ consultation.id }}",
+    sendUrl: "{% url 'send_message' pk=consultation.id %}",
+    newConsultationUrl: "{% url 'new_consultation' %}",
+    csrfToken: "{{ csrf_token }}",
+    status: "{{ consultation.status }}"
+  };
+</script>
+<script src="{% static 'js/consult.js' %}"></script>
+{% endblock %}
